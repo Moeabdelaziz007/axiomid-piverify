@@ -1,12 +1,15 @@
-import { Env } from "@cloudflare/workers-types";
-
 export interface EnvBindings {
-  AI: any;
-  PASSPORTS: any;
+  AI?: {
+    run(model: string, input: Record<string, unknown>): Promise<unknown>;
+  };
+  PASSPORTS?: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string): Promise<void>;
+  };
 }
 
 export default {
-  async fetch(req: Request, env: EnvBindings): Promise<Response> {
+  async fetch(req: Request, env: EnvBindings = {}): Promise<Response> {
     const url = new URL(req.url);
 
     // CORS Headers for Pi Browser & AxiomID web app
@@ -33,10 +36,10 @@ export default {
         { role: "user", content: message }
       ];
 
-      const stream = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+      const stream = (await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
         messages,
         stream: true,
-      });
+      })) as BodyInit;
 
       return new Response(stream, {
         headers: {
@@ -63,7 +66,7 @@ export default {
       const { text } = await req.json() as any;
       if (!env.AI) return Response.json({ error: "AI not bound" }, { status: 500, headers: corsHeaders });
 
-      const result = await env.AI.run("@cf/myshell/melotts-english", { prompt: text });
+      const result = (await env.AI.run("@cf/myshell/melotts-english", { prompt: text })) as BodyInit;
       return new Response(result, {
         headers: { ...corsHeaders, "Content-Type": "audio/mpeg" }
       });
@@ -80,7 +83,10 @@ export default {
         ["sign", "verify"]
       ) as CryptoKeyPair;
 
-      const rawPublicKey = await crypto.subtle.exportKey("spki", keyPair.publicKey);
+      const rawPublicKey = (await crypto.subtle.exportKey(
+        "spki",
+        keyPair.publicKey
+      )) as ArrayBuffer;
       const pubKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(rawPublicKey)));
       const did = `did:axiom:${piUid || crypto.randomUUID().slice(0, 8)}`;
 
@@ -130,6 +136,21 @@ export default {
       }
 
       return Response.json({ success: true, did, passport: signedPassport }, { headers: corsHeaders });
+    }
+
+    // ── 5. DID Resolution (/did:axiom:*) ──
+    if (url.pathname.startsWith("/did:axiom:") && req.method === "GET") {
+      const did = decodeURIComponent(url.pathname.slice(1));
+      const stored = env.PASSPORTS ? await env.PASSPORTS.get(`passport:${did}`) : null;
+      return Response.json(
+        {
+          "@context": ["https://www.w3.org/ns/did/v1"],
+          id: did,
+          controller: "did:axiom:piverify-issuer",
+          passport: stored ? (JSON.parse(stored) as Record<string, unknown>) : null,
+        },
+        { headers: corsHeaders }
+      );
     }
 
     // Health check

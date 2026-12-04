@@ -21,6 +21,7 @@ Cloudflare Worker (`axiomid-piverify`) serving `piverify.axiomid.app` with Cloud
 | `POST /api/v1/voice/stt` | Workers AI (`@cf/openai/whisper`) | Audio transcription from request body bytes |
 | `POST /api/v1/voice/tts` | Workers AI (`@cf/myshell/melotts-english`) | Text-to-speech MPEG audio synthesis |
 | `POST /api/v1/passport/issue` | WebCrypto `Ed25519` + `PASSPORTS` KV | Issues and signs an `OpenIdentityPassport` VC under `did:axiom:*` and persists to KV when bound |
+| `GET /did:axiom:*` | `PASSPORTS` KV | Resolves a W3C DID document and stored `OpenIdentityPassport` VC when bound |
 
 ## Development & Verification
 
