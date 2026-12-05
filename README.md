@@ -1,94 +1,44 @@
-<!-- ═══════════ AXIOMID-PIVERIFY · PiVerify KYA Worker ═══════════ -->
-<!-- Verified: `wrangler whoami`, `npm test` — all passing         -->
-<!-- Updated: 23 July 2026                                         -->
-<!-- Optimized for GEO: EN/AR/ZH audiences                        -->
-<!-- ═════════════════════════════════════════════════════════════ -->
+# AxiomID PiVerify (`axiomid-piverify`)
 
-<div align="center">
-  <img src="https://img.shields.io/badge/status-live-00FF41?style=flat-square&labelColor=0D1117" />
-  <img src="https://img.shields.io/github/license/pai-list/axiomid-piverify?style=flat-square&color=00A36C&labelColor=0D1117" />
-  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&labelColor=0D1117" />
-  <img src="https://img.shields.io/badge/deploy-wrangler-FF6900?style=flat-square&logo=cloudflare&labelColor=0D1117" />
-</div>
+Cloudflare Worker (`axiomid-piverify`) serving `piverify.axiomid.app` with Cloudflare Workers AI chat/voice synthesis and WebCrypto Ed25519-signed W3C Verifiable Credential (`OpenIdentityPassport`) issuance backed by Cloudflare KV.
 
-# ۞ AxiomID PiVerify
+## What Exists in This Repository
 
-**Zero-cost Cloudflare Worker that bridges Pi Network KYC → W3C Verifiable Credentials (KYA).**
+| Module | Path | Purpose |
+|---|---|---|
+| **Worker Entrypoint** | [`src/index.ts`](./src/index.ts) | HTTP router with CORS headers for Pi Browser & AxiomID web client |
+| **Pi SDK Bridge** | [`src/pi-sdk-bridge.ts`](./src/pi-sdk-bridge.ts) | Pi Network authentication & proof helper primitives |
+| **KYA Passport Engine** | [`src/kya-passport-engine.ts`](./src/kya-passport-engine.ts) | W3C Verifiable Credential assembly & Ed25519 signing logic |
+| **Worker Tests** | [`src/__tests__/worker.test.ts`](./src/__tests__/worker.test.ts) | Vitest test suite for worker endpoints |
+| **Wrangler Config** | [`wrangler.jsonc`](./wrangler.jsonc) | Worker `axiomid-piverify`, route `piverify.axiomid.app/*`, bindings `AI` and `PASSPORTS` KV |
 
-PiVerify is the identity bridge between Pi Network's 18M+ KYC-verified humans and the agentic world. It takes a Pi Network KYC proof and issues a **Know Your Agent (KYA) passport** — a W3C Verifiable Credential signed with Ed25519 that any agent, dApp, or protocol can verify.
+## Endpoints (`src/index.ts`)
 
----
+| Method & Path | Backing Service | Description |
+|---|---|---|
+| `GET /` · `GET /health` | Worker JSON | Returns `{ status: "healthy", service: "axiomid-piverify", version: "1.0.0" }` |
+| `POST /api/v1/chat` | Workers AI (`@cf/meta/llama-3.1-8b-instruct`) | Streaming SSE onboarding assistant response |
+| `POST /api/v1/voice/stt` | Workers AI (`@cf/openai/whisper`) | Audio transcription from request body bytes |
+| `POST /api/v1/voice/tts` | Workers AI (`@cf/myshell/melotts-english`) | Text-to-speech MPEG audio synthesis |
+| `POST /api/v1/passport/issue` | WebCrypto `Ed25519` + `PASSPORTS` KV | Issues and signs an `OpenIdentityPassport` VC under `did:axiom:*` and persists to KV when bound |
+| `GET /did:axiom:*` | `PASSPORTS` KV | Resolves a W3C DID document and stored `OpenIdentityPassport` VC when bound |
 
-## ❯ What It Does
-
-| Function | Source | Status |
-|:---------|:-------|:------:|
-| Pi KYC → KYA credential bridge | `src/pi-sdk-bridge.ts` | 🟢 Live |
-| Ed25519 passport engine | `src/kya-passport-engine.ts` | 🟢 Live |
-| Cloudflare Worker HTTP handler | `src/index.ts` | 🟢 Live |
-
----
-
-## ❯ API
-
-### `POST /verify`
-```json
-{ "piUid": "string", "piAccessToken": "string" }
-```
-Returns:
-```json
-{ "passport": "did:axiom:pi:{uid}#key-1", "credential": { ... }, "signature": "base64" }
-```
-
----
-
-## ❯ Quick Start
+## Development & Verification
 
 ```bash
-# Install
-npm ci
-
-# Deploy to Cloudflare Workers
-npx wrangler deploy
-
-# Verify it works
-curl -X POST https://piverify.axiomid.app/verify \
-  -H "Content-Type: application/json" \
-  -d '{"piUid":"test-uid","piAccessToken":"test-token"}'
+npm install
+npm run dev        # wrangler dev local worker
+npm run typecheck  # tsc --noEmit
+npm run lint       # ESLint check
+npm test           # Vitest suite (src/__tests__/worker.test.ts)
+npm run deploy     # wrangler deploy (requires Cloudflare authentication & PASSPORTS KV)
 ```
 
-> **Deploy target:** Cloudflare Workers (free tier). No server, no database, no cost.
+## Bindings (`wrangler.jsonc`)
 
----
+- **`AI`**: Cloudflare Workers AI binding (`@cf/meta/llama-3.1-8b-instruct`, `@cf/openai/whisper`, `@cf/myshell/melotts-english`)
+- **`PASSPORTS`**: Cloudflare KV namespace for signed passport credentials
 
-## ❯ Architecture
+## License
 
-```
-Pi Network App
-    │
-    ▼  KYC proof
-axiomid-piverify (Cloudflare Worker)
-    │
-    ├── pi-sdk-bridge → validates Pi KYC token
-    ├── kya-passport-engine → builds W3C VC with Ed25519 sig
-    └── index.ts → returns { passport, credential, signature }
-    │
-    ▼
-Agent / dApp verifies credential
-```
-
----
-
-## ❯ Live Demo
-
-👉 [ACP Marketplace — PiVerify Agent](https://app.virtuals.io/acp/agents/019f6ec8-a056-7a45-bae1-8d905362a587)
-
----
-
-## ❯ License
-
-MIT © [PAI Ecosystem](https://github.com/pai-list)
-
----
-
-*PAI-Al-Mizan, pai saam, pai rehearse — identity is the bridge.*
+MIT — see [`LICENSE`](./LICENSE). Part of [PAI Universe (`pai-list`)](https://github.com/pai-list).

@@ -25,7 +25,7 @@ export class KYAPassportEngine {
       ["sign", "verify"]
     ) as CryptoKeyPair;
 
-    const rawPubKey = await crypto.subtle.exportKey("spki", keyPair.publicKey);
+    const rawPubKey = (await crypto.subtle.exportKey("spki", keyPair.publicKey)) as ArrayBuffer;
     const pubKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(rawPubKey)));
 
     // W3C Verifiable Credential KYA Passport

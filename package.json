@@ -3,13 +3,18 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "build": "tsc --noEmit",
     "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "types": "wrangler types"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260722.1",
-    "typescript": "^5.7.0",
+    "@cloudflare/workers-types": "^5.20260724.1",
+    "typescript": "^5",
+    "vitest": "^2.0.0",
     "wrangler": "^4.113.0"
   }
 }
